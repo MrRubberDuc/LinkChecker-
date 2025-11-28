@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Link Lock - Custom Version</title>
+  <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Josefin Sans', Arial, sans-serif;
+      background-color: black;
+      color: #eee;
+      position: relative;
+      z-index: 1;
+    }
+    form {
+      background: rgba(0, 0, 0, 0.85);
+      padding: 1.5em;
+      border-radius: 5px;
+      max-width: 400px;
+      position: relative;
+      z-index: 2;
+      margin: 2em auto;
+      color: #eee;
+      border: none;
+    }
+    label {
+      display: block;
+      margin-top: 1em;
+      font-weight: bold;
+      color: #eee;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 0.5em;
+      margin-top: 0.3em;
+      box-sizing: border-box;
+      border: 1px solid #555;
+      border-radius: 3px;
+      font-size: 1em;
+      background: transparent;
+      color: #eee;
+    }
+    input[type="text"]::placeholder {
+      color: #bbb;
+    }
+    button {
+      margin-top: 1.5em;
+      padding: 0.7em 1.2em;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 3px;
+      font-size: 1em;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    #result {
+      margin-top: 1.5em;
+      background: rgba(0, 0, 0, 0.85);
+      padding: 1em;
+      border-radius: 4px;
+      font-family: monospace;
+      color: #eee;
+      border: none;
+      resize: none;
+    }
+    #lockedLinkBox {
+      margin-top: 1.5em;
+      width: 100%;
+      padding: 0.5em;
+      font-family: monospace;
+      font-size: 0.95em;
+      border-radius: 3px;
+      border: 1px solid #555;
+      background: transparent;
+      color: #eee;
+      box-sizing: border-box;
+      resize: none;
+    }
+    #particle-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particle-canvas"></canvas>
+
+  <form id="lockForm">
+    <label for="url">URL to Lock</label>
+    <input type="text" id="url" name="url" placeholder="https://example.com" required />
+
+    <label for="allowedIps">Allowed IPs (comma separated)</label>
+    <input type="text" id="allowedIps" name="allowedIps" placeholder="192.168.1.1, 10.0.0.1" />
+
+    <button type="submit">Create Locked Link</button>
+
+    <label for="lockedLinkBox">Locked Link</label>
+    <textarea id="lockedLinkBox" rows="3" readonly placeholder="Your locked link will appear here..."></textarea>
+  </form>
+
+  <script>
+    // Particle animation
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    const particleCount = 100;
+    const maxVelocity = 0.2;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 1.5 + 0.5;
+        this.vx = (Math.random() - 0.5) * maxVelocity;
+        this.vy = (Math.random() - 0.5) * maxVelocity;
+      }
+      move() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > canvas.width) this.vx = -this.vx;
+        if (this.y < 0 || this.y > canvas.height) this.vy = -this.vy;
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = 'white';
+        ctx.fill();
+      }
+    }
+
+    function initParticles() {
+      particles = [];
+      for (let i = 0; i < particleCount; i++) {
+        particles.push(new Particle());
+      }
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.move();
+        p.draw();
+      });
+      requestAnimationFrame(animate);
+    }
+
+    initParticles();
+    animate();
+
+    // Form handling
+    document.getElementById('lockForm').addEventListener('submit', function(event) {
+      event.preventDefault();
+      const url = document.getElementById('url').value.trim();
+      const allowedIps = document.getElementById('allowedIps').value.trim();
+
+      if (!url) {
+        alert('Please enter a URL to lock.');
+        return;
+      }
+
+      let encodedIps = encodeURIComponent(allowedIps);
+      const lockedLink = `${window.location.origin}/locked?url=${encodeURIComponent(url)}&allowedIps=${encodedIps}`;
+
+      const lockedLinkBox = document.getElementById('lockedLinkBox');
+      lockedLinkBox.value = lockedLink;
+    });
+  </script>
+</body>
+</html>
